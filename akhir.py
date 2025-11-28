@@ -141,7 +141,7 @@ def admin():
         if data:
             print("\nLOGIN ADMIN BERHASIL!")
             clear()
-            menu_admin() 
+            menu_admin()
             return
         else:
             print("\nLOGIN ADMIN GAGAL! username atau password salah.\n")
@@ -230,7 +230,6 @@ def semua_pesanan():
         print("\nTerjadi kesalahan saat mengambil daftar pesanan:", e)
 
     input("\nTekan ENTER untuk kembali...")
-    menu_admin()
     return
 
 def tambah_stok():
@@ -287,7 +286,6 @@ def tambah_stok():
         print("\n❌ Gagal menambahkan stok:", e)
     
     input("\nTekan ENTER untuk kembali...")
-    menu_admin()
     return
 
 def hapus_stok():
@@ -297,6 +295,19 @@ def hapus_stok():
     print("==============================")
     
     try:
+        cursor.execute("SELECT data_stok_udang_id, ukuran, jumlah, harga FROM data_stok_udang ORDER BY ukuran DESC")
+        stoks = cursor.fetchall()
+            
+        headers = ["ID", "Ukuran (ekor/kg)", "Stok (kg)", "Harga (per kg)"]
+        table_data = []
+            
+        for stok in stoks:
+            stok_id, ukuran, jumlah, harga = stok
+            formatted_harga = f"Rp {harga:,.0f}" 
+            table_data.append([stok_id, ukuran, jumlah, formatted_harga])
+
+        print(tabulate(table_data, headers=headers, tablefmt="fancy_grid"))
+
         id_stok = int(input("Masukkan ID Stok yang akan dihapus: "))
 
         # 1. Cek apakah stok tersebut ada dan belum dihapus
@@ -324,7 +335,7 @@ def hapus_stok():
         cursor.execute(update_query, (id_stok,))
         connection.commit()
 
-        print("\n✅ Stok berhasil dihapus (soft delete).")
+        print("\n✅ Stok berhasil dihapus.")
 
     except ValueError:
         connection.rollback()
@@ -418,7 +429,6 @@ def update_stok():
         print("\n❌ Gagal memperbarui stok:", e)
         
     input("\nTekan ENTER untuk kembali...")
-    menu_admin()
     return
 
 def manajemen_stok():
@@ -482,7 +492,7 @@ PILIH MENU:
 3. Hapus Stok Udang
 4. Logout
 ''')
-        pilih = input('Input(1/2/3): ')
+        pilih = input('Input(1/2/3/4): ')
 
         if pilih == '1':
             manajemen_stok()
@@ -579,7 +589,6 @@ def riwayat(usname):
         print("\nTerjadi kesalahan saat mengambil riwayat pesanan:", e)
 
     input("\nTekan ENTER untuk kembali...")
-    user()
     return
 
 def pesan(id_user):
@@ -628,7 +637,7 @@ def pesan(id_user):
                 return
 
             stok_id = int(stok_id_str)
-            jumlah_psn = float(jumlah_psn_str) # Menggunakan float untuk NUMERIC
+            jumlah_psn = int(jumlah_psn_str)
             
         except ValueError:
             print("Input ID atau Jumlah harus berupa angka.")
@@ -742,7 +751,7 @@ def ajukan_pengiriman(id_user):
     LEFT JOIN
         data_pengiriman dpn ON dp.data_pembayaran_id = dpn.data_pembayaran_id
     WHERE 
-        dc.data_customer_id = %s AND dpn.data_pengiriman_id IS NULL -- FILTER BERDASARKAN ID USER
+        dc.data_customer_id = %s AND dpn.data_pengiriman_id IS NULL
     ORDER BY 
         dp.data_pembayaran_id ASC;
     """
@@ -791,7 +800,7 @@ def ajukan_pengiriman(id_user):
         tanggal_kirim = input("Masukkan Tanggal Pengiriman yang diinginkan (YYYY-MM-DD): ").strip()
         
         # ----------------------------------------------------
-        # Blank Input Validation
+        # Input kosong
         # ----------------------------------------------------
         if not nama_jalan or not nama_kecamatan or not nama_kabupaten or not tanggal_kirim:
             print("\n❌ GAGAL: Semua input (Jalan, Kecamatan, Kabupaten, Tanggal) tidak boleh kosong.")
@@ -862,6 +871,7 @@ def ajukan_pengiriman(id_user):
         print("\n❌ Gagal memproses pengajuan pengiriman:", e)
 
     input("\nTekan ENTER untuk kembali...")
+    return
 
 def user(id_user, usname):
     while True:
@@ -881,14 +891,13 @@ PILIH MENU:
 
         if pilih == '1':
             pesan(id_user)
-            return
         elif pilih == '2':
             riwayat(usname)
-            return
         elif pilih == '3':
             ajukan_pengiriman(id_user)
         elif pilih == '4':
             clear()
+            welcome()
             return
         else:
             print("\nInput Tidak Valid!")
